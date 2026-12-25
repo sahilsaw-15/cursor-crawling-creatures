@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Creature picker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17131f);--ink:light-dark(#1b1424,#fff);--dark:#1b1424;--soft:#ffffff24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 ui-rounded,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;padding:28px 20px 20px}
+h1{margin:0 0 6px;font-size:clamp(30px,4.4vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+header p{margin:0;max-width:56ch}
+main{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 12px 130px}
+section{position:relative;height:310px;border-radius:22px}
+.tip{position:absolute;left:18px;top:44px;margin:0;font-size:15px}
+h2{position:absolute;left:18px;top:17px;margin:0;font-size:20px;line-height:1.2;font-weight:800}
+button{font:inherit;font-size:15px;font-weight:700;color:inherit;background:none;border:0;border-radius:22px;cursor:pointer;min-width:44px;height:44px;padding:0 14px;white-space:nowrap}
+button:hover:not(:disabled,[aria-pressed=true]){background:#ffffff2e}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+.pill{display:flex;align-items:center;flex:none;background:var(--dark);color:#fff;border-radius:22px}
+.pill [aria-pressed=true]{background:#fff;color:var(--dark)}
+.pill>span{padding:0 4px 0 16px;font-size:15px}
+section>*{z-index:2}section .pill{position:absolute;bottom:12px}section .kind{left:12px}section .count{right:12px}
+section .dye{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:8px;padding:0 10px}section .dye:hover{background:#1b142426!important}
+section .kind button{padding:0 11px;font-size:14px}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #1b142466}
+.count button{padding:0;font-size:20px}.count button.first{padding:0 16px;font-size:15px}
+output{min-width:24px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+#sky,#flat{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+footer{position:fixed;z-index:3;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--dark);color:#fff;border-radius:26px;box-shadow:0 8px 28px #0005}
+footer .pill{background:var(--soft)}
+#slots{display:flex;gap:4px}
+#slots>*{width:44px;height:44px;min-width:0;padding:0;border-radius:14px}#slots i{border:2px dashed #ffffff3d;transform:scale(.86)}
+#slots button{background:#f3eee6;overflow:hidden}#slots button:hover{background:#fff}#slots [aria-pressed=true]{outline:3px solid #ffd84a}
+#slots canvas{display:block;width:44px;height:44px}
+.end{display:flex;gap:4px}#list{background:#ffd84a;color:var(--dark)}#list:hover:not(:disabled){background:#ffe68c}
+aside{position:fixed;z-index:4;right:12px;bottom:92px;width:316px;max-width:calc(100vw - 24px);padding:16px;background:var(--dark);color:#fff;border-radius:26px;box-shadow:0 8px 28px #0006}
+aside h3{margin:0 44px 2px 2px;font-size:18px;line-height:1.3;font-weight:800;outline:none}aside p{margin:0 2px 10px;font-size:14px;color:#d8d2e2}
+aside .shut{position:absolute;top:8px;right:8px;font-size:20px;padding:0}
+.ready{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:10px}.ready button{padding:0;display:grid;place-items:center}.ready .dot{width:30px;height:30px}
+.ready [aria-pressed=true]{background:none}.ready [aria-pressed=true] .dot{box-shadow:0 0 0 3px #ffd84a}
+.own{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.own label{font-size:14px;font-weight:700}
+.own input{display:block;width:100%;height:44px;margin-top:4px;padding:4px;border:0;border-radius:14px;background:var(--soft);cursor:pointer}
+.own input::-webkit-color-swatch-wrapper{padding:0}.own input::-webkit-color-swatch{border:0;border-radius:10px}
+.row{display:flex;gap:8px}.row button{flex:1;background:var(--soft)}
+textarea{display:block;width:100%;height:170px;padding:10px;border:0;border-radius:14px;background:var(--soft);color:#fff;font:inherit;font-size:14px;resize:vertical}
+@media(max-width:1240px){main{grid-template-columns:1fr 1fr;padding-bottom:180px}aside{bottom:146px}}
+@media(max-width:800px){main{padding-bottom:200px}aside{bottom:188px}}
+@media(max-width:620px){main{grid-template-columns:1fr;padding-bottom:210px}aside{bottom:12px;z-index:5}footer{gap:8px;justify-content:center}#slots{gap:3px;width:100%}#slots>*{flex:1;height:36px;border-radius:10px}#slots canvas{margin:-4px calc(50% - 22px)}footer .pill>span{display:none}footer button{padding:0 11px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Pick your creatures</h1><p>Add up to 10 and they chase your mouse. Click one in the bar below to change its colors.</p></div>
+  <div class="pill"><span>Show all as</span><button id="all-basic">Basic</button><button id="all-advanced">Advanced</button></div>
+</header>
+<main id="tiles"></main>
+<canvas id="flat" aria-hidden="true"></canvas>
+<canvas id="sky" aria-hidden="true"></canvas>
+<aside id="editor" role="dialog" aria-labelledby="who" hidden>
+  <h3 id="who" tabindex="-1"></h3><p id="wears"></p><button class="shut" id="shut" aria-label="Close colors">×</button>
+  <div class="ready" id="ready"></div>
+  <div class="own"><label>Main color<input type="color" id="main"></label><label>Second color<input type="color" id="accent"></label></div>
+  <div class="row"><button id="dice">Randomize</button><button id="drop">Remove</button></div>
+</aside>
+<aside id="sheet" role="dialog" aria-labelledby="sheet-title" hidden>
+  <h3 id="sheet-title" tabindex="-1">Your list</h3><p id="copied"></p><button class="shut" id="sheet-shut" aria-label="Close list">×</button>
+  <textarea id="text" readonly aria-label="Your list"></textarea>
+</aside>
+<footer>
+  <div id="slots" role="group" aria-label="Your creatures"></div>
+  <div class="pill" role="group" aria-label="Color of duplicates"><span>Duplicates</span><button data-mode="random">Random</button><button data-mode="same">Same color</button><button data-mode="choose">I choose</button></div>
+  <div class="end"><button id="clear">Clear</button><button id="list">Copy my list</button></div>
+</footer>
+<div id="said" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script src="three.min.js"></script>
+<script src="colors.js"></script>
+<script src="creatures.js"></script>
+<script src="basic.js"></script>
+<script src="crowd.js"></script>
+<script>
+{
+const { KINDS } = Creatures, STYLES = { basic: Basic, advanced: Creatures }, LIMIT = 10, OUT = .72;
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pointer = { x: innerWidth / 2, y: innerHeight / 2 }, loose = [];
+
+const paint = (dot, s) => { dot.style.background = `linear-gradient(135deg,${s.swatch[0]} 55%,${s.swatch[1]} 55%)`; };
+const seen = new IntersectionObserver(list => list.forEach(e => { e.target.tile.seen = e.isIntersecting; dirty = true; }));
+const tiles = KINDS.map((kind, n) => {
+  const el = document.createElement('section'), id = n + 1;
+  el.style.background = kind.tile;
+  el.innerHTML = `<h2 style="color:${kind.ink || '#1b1424'}">${kind.name}</h2><button class="dye" id="color-${id}" style="color:${kind.ink || '#1b1424'}" aria-label="Change the color of ${kind.name}">Color<span class="dot"></span></button><div class="pill kind"><button data-style="basic" aria-label="Basic ${kind.name}">Basic</button><button data-style="advanced" aria-label="Advanced ${kind.name}">Advanced</button></div><div class="pill count"><button id="less-${id}" aria-label="Remove one ${kind.name}">−</button><output></output><button id="more-${id}" aria-label="Add one ${kind.name}">+</button></div>`;
+  if (kind.flies) el.insertAdjacentHTML('beforeend', `<p class="tip" style="color:${kind.ink || '#1b1424'}">Scroll to fly, click for fire</p>`);
+  $('tiles').append(el);
+  const tile = { kind, n, el, style: 'advanced', scheme: kind.schemes[0], pets: {}, over: false, seen: false, clock: n * 1.7 };
+  el.tile = tile; seen.observe(el);
+  el.addEventListener('pointerenter', e => { tile.over = e.pointerType === 'mouse'; });
+  el.addEventListener('pointerleave', () => { tile.over = false; });
+  $('more-' + id).addEventListener('click', () => add(tile));
+  $('less-' + id).addEventListener('click', () => { const l = loose.findLast(l => l.n === n); if (l) remove(l); });
+  $('color-' + id).addEventListener('click', () => edit(tile));
+  el.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { tile.style = b.dataset.style; show(); }));
+  return tile;
+});
+for (const style of ['basic', 'advanced']) $('all-' + style).addEventListener('click', () => { tiles.forEach(t => { t.style = style; }); show(); });
+
+/* ---------- letting creatures out ---------- */
+/* In the desktop app (creature.py) the creatures run on the desktop, not on this page: every change is sent there and saved. */
+const desk = !!window.qt; let bridge = null;
+let mode = 'random';   // colours of duplicates: random, same or choose
+const make = (t, x, y) => new STYLES[t.style].Pet(t.style === 'basic' ? Basic.KINDS[t.kind.name] : t.kind, x, y, t.scheme);
+const others = (kind, not) => loose.filter(l => l.kind === kind && l !== not).map(l => l.scheme.swatch[0]);
+function add(tile) {
+  if (loose.length >= LIMIT) return;
+  const { kind, n, style, el } = tile, r = el.getBoundingClientRect(), { ground } = STYLES[style], used = others(kind);
+  const one = { kind, n, style, ground, scheme: mode === 'random' && used.length ? Colors.random(kind.name, used) : tile.scheme };
+  if (!desk) one.pet = Crowd.join(make(one, ...ground(r.left + r.width / 2, r.top + r.height / 2, OUT)));
+  release(one); show(); say(`${kind.name} added, ${loose.length} of ${LIMIT}`);
+  if (mode === 'choose' && used.length) edit(one); else if (target) shut();
+}
+function release(one) {
+  one.out = true; one.id = crypto.randomUUID?.() || String(Math.random());
+  one.chip = document.createElement('button'); one.chip.innerHTML = '<canvas></canvas>'; one.chip.addEventListener('click', () => target === one ? shut() : edit(one));
+  loose.push(one);
+}
+function remove(one) { if (target === one) shut(); loose.splice(loose.indexOf(one), 1); drop(one.pet); show(); say(`${one.kind.name} removed`); }
+function drop(pet) { if (pet?.group) Creatures.discard(pet); }
+const say = t => { $('said').textContent = t; };
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; show(); }));
+$('clear').addEventListener('click', () => { shut(); loose.splice(0).forEach(l => drop(l.pet)); show(); });
+
+/* ---------- colour panel: for one creature that is out, or for a tile ---------- */
+let target = null, back = null, wait;
+function edit(t) {
+  $('sheet').hidden = true; target = t; back = document.activeElement; $('editor').hidden = false;
+  $('ready').replaceChildren(...t.kind.schemes.map(s => {
+    const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; paint(dot, s); b.append(dot); b.title = s.name; b.setAttribute('aria-label', s.name); b.scheme = s;
+    b.addEventListener('click', () => wear(s)); return b;
+  }));
+  show(); $('who').focus({ preventScroll: true });
+}
+function shut() { clearTimeout(wait); if ($('editor').hidden) return; $('editor').hidden = true; target = null; show(); if (back?.isConnected) back.focus({ preventScroll: true }); }
+function wear(s) {
+  clearTimeout(wait); target.scheme = s;
+  if (target.pet) { const old = target.pet; target.pet = Crowd.swap(old, make(target, 0, 0)); drop(old); }
+  else if (!target.out) { Object.values(target.pets).forEach(drop); target.pets = {}; }
+  show();
+}
+for (const id of ['main', 'accent']) $(id).addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => wear(Colors.own(target.kind.name, $('main').value, $('accent').value)), 150); });
+$('dice').addEventListener('click', () => wear(Colors.random(target.kind.name, [...others(target.kind, target), target.scheme.swatch[0]])));
+$('drop').addEventListener('click', () => remove(target));
+$('shut').addEventListener('click', shut);
+addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); $('sheet').hidden = true; } });
+
+/* ---------- the list to send ---------- */
+$('list').addEventListener('click', async () => {
+  shut(); $('text').value = 'My creatures:\n' + loose.map((l, i) => `${i + 1}. ${l.kind.name}, ${l.style}, ${l.scheme.name}`).join('\n') + `\nDuplicates: ${{ random: 'random colors', same: 'same color', choose: 'I choose' }[mode]}`;
+  $('sheet').hidden = false; $('text').focus({ preventScroll: true }); $('text').select();
+  let ok = false; try { await navigator.clipboard.writeText($('text').value); ok = true; } catch { ok = document.execCommand('copy'); }
+  $('copied').textContent = ok ? 'Copied.' : 'Press Ctrl+C to copy it.';
+});
+$('sheet-shut').addEventListener('click', () => { $('sheet').hidden = true; $('list').focus(); });
+
+let dirty = true;   // desktop app: redraw every card in view once
+function show() {
+  dirty = true;
+  const full = loose.length >= LIMIT;
+  tiles.forEach(({ kind, n, el, style, scheme }) => {
+    const count = loose.filter(l => l.n === n).length, less = $('less-' + (n + 1)), more = $('more-' + (n + 1)), out = el.querySelector('output');
+    el.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === style));
+    out.textContent = count; less.hidden = out.hidden = !count; more.disabled = full; more.textContent = count ? '+' : '+ Add'; more.classList.toggle('first', !count);
+    paint(el.querySelector('.dot'), scheme);
+    Creatures.tidy(kind, [scheme, ...loose.filter(l => l.n === n).map(l => l.scheme)]);
+  });
+  for (const s in STYLES) $('all-' + s).setAttribute('aria-pressed', tiles.every(t => t.style === s));
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('clear').disabled = $('list').disabled = !loose.length;
+  const chips = [...$('slots').querySelectorAll('button')];
+  if ($('slots').childElementCount !== LIMIT || chips.length !== loose.length || chips.some((c, i) => c !== loose[i].chip)) $('slots').replaceChildren(...loose.map(l => l.chip), ...Array.from({ length: LIMIT - loose.length }, () => document.createElement('i')));
+  loose.forEach((l, i) => {
+    l.chip.id = `slot-${i + 1}`; l.chip.title = `${l.kind.name}: ${l.scheme.name}`; l.chip.setAttribute('aria-label', `${l.kind.name} ${i + 1}, ${l.scheme.name}. Change color`); l.chip.setAttribute('aria-pressed', l === target);
+    if (l.icon === l.scheme) return; l.icon = l.scheme;   // a small flat drawing of it
+    const s = new Basic.Stage(l.chip.firstChild), pet = new Basic.Pet(Basic.KINDS[l.kind.name], 88, 62, l.scheme); s.begin(2); s.draw(pet, 0, 0, 44, 44, .355);
+  });
+  bridge?.save(JSON.stringify({ mode, out: loose.map(l => ({ id: l.id, kind: l.kind.name, style: l.style, color: l.scheme.name })) }));
+  if (!target) return;
+  const { kind, scheme } = target;
+  $('who').textContent = target.out ? `${kind.name} (number ${loose.indexOf(target) + 1})` : kind.name; $('wears').textContent = target.out ? `Now: ${scheme.name}` : `New ones start in: ${scheme.name}`;
+  $('drop').hidden = !target.out; $('main').value = scheme.swatch[0]; $('accent').value = scheme.swatch[1];
+  for (const b of $('ready').children) b.setAttribute('aria-pressed', b.scheme === scheme);
+}
+for (const type of ['pointermove', 'pointerdown']) addEventListener(type, e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+const everyone = f => { loose.forEach(l => l.pet && f(l.pet)); tiles.forEach(t => Object.values(t.pets).forEach(f)); };
+addEventListener('wheel', () => everyone(Flight.scroll), { passive: true }); addEventListener('pointerdown', () => everyone(Flight.click));
+
+const stages = { basic: new Basic.Stage($('flat')) };
+try { stages.advanced = new Creatures.Stage($('sky'), desk); }
+catch (e) { tiles.forEach(t => { t.style = 'basic'; }); document.querySelectorAll('[data-style=advanced],#all-advanced').forEach(b => { b.disabled = true; }); }
+show();
+if (!stages.advanced) document.querySelector('header p').textContent = 'This browser cannot show the advanced 3D models. Turn on hardware acceleration in its settings and reload.';
+
+if (desk) {
+  $('list').hidden = true; if (stages.advanced) document.querySelector('header p').textContent = 'Add up to 10 and they chase your mouse on every screen. Click one in the bar below to change its colors. Minimize this window to keep them, close it to stop.';
+  const s = document.createElement('script'); s.src = 'qrc:///qtwebchannel/qwebchannel.js';
+  s.onload = () => new QWebChannel(qt.webChannelTransport, ({ objects }) => objects.desk.load(text => {   // bring back the creatures from last time
+    const old = JSON.parse(text); if (['random', 'same', 'choose'].includes(old.mode)) mode = old.mode;
+    for (const { kind, style, color } of (old.out || []).slice(0, LIMIT - loose.length)) { const t = tiles.find(t => t.kind.name === kind); if (t && stages[style]) release({ kind: t.kind, n: t.n, style, scheme: Colors.find(t.kind, String(color)) }); }
+    bridge = objects.desk; show();
+  }));
+  document.head.append(s);
+}
+
+/* In the desktop app the cards stand still, except the one under the mouse, so that the creatures on the desktop get the computer's full speed. */
+if (desk) for (const type of ['scroll', 'resize']) addEventListener(type, () => { dirty = true; });
+function runQuietly(dt) {
+  const view = tiles.filter(t => t.seen), all = dirty; dirty = false;
+  if (all) for (const s in stages) stages[s].begin(dpr);
+  let built = 0;
+  for (const t of view) {
+    if (!t.pets[t.style] && built++) { dirty = true; continue; }
+    if (!all && !t.over) continue;
+    const r = t.el.getBoundingClientRect(); if (!all) stages[t.style].wipe(r.left, r.top, r.width, r.height); runTile(t, t.over ? dt : 0);
+  }
+}
+function runTile(t, dt) {
+  const r = t.el.getBoundingClientRect(), unit = r.height / 370, { ground } = STYLES[t.style], [W, D] = ground(r.width, r.height, unit);
+  const wander = () => [W / 2 + Math.cos(t.clock * .8) * Math.min(W * .26, 210), D / 2 + 26 + Math.sin(t.clock * .8) * D * .2];
+  let pet = t.pets[t.style];
+  if (!pet) { pet = t.pets[t.style] = make(t, W / 2 + 60, D / 2); for (let i = 0; i < 150; i++) { t.clock += .016; pet.update(.016, ...wander()); } }
+  if (t.over) pet.update(dt, ...ground(pointer.x - r.left, pointer.y - r.top, unit));
+  else if (!still) { t.clock += dt; pet.update(dt, ...wander()); }
+  stages[t.style].draw(pet, r.left, r.top, r.width, r.height, unit);
+}
+let last = 0, dpr = Math.min(2, devicePixelRatio || 1), slow = 0;
+function frame(now) {
+  const gap = now - last, dt = Math.min(.033, Math.max(0, gap) / 1000); last = now;
+  if (desk) { runQuietly(dt); requestAnimationFrame(frame); return; }
+  // If the computer struggles for a while, draw fewer pixels.
+  slow = gap > 34 && gap < 500 ? slow + 1 : Math.max(0, slow - 1);
+  if (slow > 40 && dpr > .75) { dpr = Math.max(.75, dpr * .75); slow = 0; }
+  for (const s in stages) stages[s].begin(dpr);
+  let building = false;
+  for (const t of tiles) if (t.seen && (t.pets[t.style] || !building)) { building ||= !t.pets[t.style]; runTile(t, dt); }
+  if (!desk) Crowd.move(loose, pointer, dt, OUT);
+  if (!desk) [...loose].sort((a, b) => a.pet.spine[0].z - b.pet.spine[0].z).forEach(({ pet, style }) => stages[style].draw(pet, 0, 0, innerWidth, innerHeight, OUT));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
